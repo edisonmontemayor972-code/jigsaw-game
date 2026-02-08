@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Florante at Laura – Jigsaw Game</title>
+
+<style>
+  body {
+    text-align: center;
+    font-family: Arial, sans-serif;
+    background: #f6efe5;
+  }
+
+  h2 {
+    margin-top: 10px;
+    color: #6b2f1a;
+  }
+
+  canvas {
+    border: 5px solid #6b2f1a;
+    background: #fff;
+    margin-top: 10px;
+    touch-action: none;
+  }
+
+  #status {
+    margin-top: 10px;
+    font-weight: bold;
+    color: green;
+  }
+</style>
+</head>
+
+<body>
+
+<h2>🧩 Florante at Laura – Jigsaw Puzzle</h2>
+<p>I-drag ang mga piraso para mabuo ang larawan</p>
+
+<canvas id="canvas" width="300" height="300"></canvas>
+
+<p id="status"></p>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const img = new Image();
+img.src = "florante.jpg"; // ← IMAGE MO
+
+const ROWS = 3;
+const COLS = 3;
+const pieceW = canvas.width / COLS;
+const pieceH = canvas.height / ROWS;
+
+let pieces = [];
+let selected = null;
+
+img.onload = () => {
+  pieces = [];
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      pieces.push({
+        sx: x * pieceW,
+        sy: y * pieceH,
+        x: Math.random() * (canvas.width - pieceW),
+        y: Math.random() * (canvas.height - pieceH),
+        correctX: x * pieceW,
+        correctY: y * pieceH,
+        placed: false
+      });
+    }
+  }
+  draw();
+};
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  pieces.forEach(p => {
+    ctx.drawImage(
+      img,
+      p.sx, p.sy, pieceW, pieceH,
+      p.x, p.y, pieceW, pieceH
+    );
+  });
+}
+
+// MOUSE
+canvas.addEventListener("mousedown", e => {
+  const mx = e.offsetX;
+  const my = e.offsetY;
+
+  for (let i = pieces.length - 1; i >= 0; i--) {
+    const p = pieces[i];
+    if (!p.placed &&
+        mx > p.x && mx < p.x + pieceW &&
+        my > p.y && my < p.y + pieceH) {
+      selected = p;
+      break;
+    }
+  }
+});
+
+canvas.addEventListener("mousemove", e => {
+  if (selected) {
+    selected.x = e.offsetX - pieceW / 2;
+    selected.y = e.offsetY - pieceH / 2;
+    draw();
+  }
+});
+
+canvas.addEventListener("mouseup", () => release());
+
+// TOUCH (PHONE)
+canvas.addEventListener("touchstart", e => {
+  const rect = canvas.getBoundingClientRect();
+  const t = e.touches[0];
+  const mx = t.clientX - rect.left;
+  const my = t.clientY - rect.top;
+
+  pieces.forEach(p => {
+    if (!p.placed &&
+        mx > p.x && mx < p.x + pieceW &&
+        my > p.y && my < p.y + pieceH) {
+      selected = p;
+    }
+  });
+});
+
+canvas.addEventListener("touchmove", e => {
+  if (selected) {
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches[0];
+    selected.x = t.clientX - rect.left - pieceW / 2;
+    selected.y = t.clientY - rect.top - pieceH / 2;
+    draw();
+  }
+});
+
+canvas.addEventListener("touchend", () => release());
+
+function release() {
+  if (!selected) return;
+
+  if (
+    Math.abs(selected.x - selected.correctX) < 15 &&
+    Math.abs(selected.y - selected.correctY) < 15
+  ) {
+    selected.x = selected.correctX;
+    selected.y = selected.correctY;
+    selected.placed = true;
+  }
+
+  selected = null;
+  draw();
+  checkWin();
+}
+
+function checkWin() {
+  if (pieces.every(p => p.placed)) {
+    document.getElementById("status").textContent =
+      "🎉 Panalo! Nabuo mo ang Florante at Laura!";
+  }
+}
+</script>
+
+</body>
+</html>
